@@ -78,7 +78,7 @@ public class AttendanceService {
     }
 
     @Transactional(readOnly = true)
-    public AttendanceSummaryResponse getAttendanceSummary(LocalDate startDate, LocalDateTime endDate) {
+    public AttendanceSummaryResponse getAttendanceSummary(LocalDate startDate, LocalDate endDate) {
         LocalDateTime start = startDate.atStartOfDay();
         LocalDateTime end = endDate.atTime(LocalTime.MAX);
 

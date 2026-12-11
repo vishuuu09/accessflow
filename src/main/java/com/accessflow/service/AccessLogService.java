@@ -33,6 +33,9 @@ public class AccessLogService {
 
         User user = card.getUser();
 
+        // Convert DTO enum to entity enum
+        AccessLog.AccessType accessType = AccessLog.AccessType.valueOf(request.getAccessType().name());
+
         // Determine access status
         AccessLog.AccessStatus status;
         String reason = null;
@@ -54,7 +57,7 @@ public class AccessLogService {
         AccessLog accessLog = AccessLog.builder()
                 .cardUid(request.getCardUid())
                 .gateId(request.getGateId())
-                .accessType(request.getAccessType())
+                .accessType(accessType)
                 .status(status)
                 .reason(reason)
                 .user(user)
@@ -68,7 +71,7 @@ public class AccessLogService {
                 user != null ? user.getId() : null,
                 request.getCardUid(),
                 request.getGateId(),
-                request.getAccessType(),
+                accessType,
                 status,
                 reason,
                 ipAddress,
