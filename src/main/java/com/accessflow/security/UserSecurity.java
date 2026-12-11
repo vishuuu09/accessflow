@@ -19,4 +19,20 @@ public class UserSecurity {
         }
         return false;
     }
+
+    /**
+     * Returns the authenticated user's id, or {@code null} when the request
+     * is not authenticated via {@link UserDetailsImpl} (e.g. anonymous).
+     */
+    public Long getCurrentUserId() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()) {
+            return null;
+        }
+        Object principal = authentication.getPrincipal();
+        if (principal instanceof UserDetailsImpl userDetails) {
+            return userDetails.getUser().getId();
+        }
+        return null;
+    }
 }

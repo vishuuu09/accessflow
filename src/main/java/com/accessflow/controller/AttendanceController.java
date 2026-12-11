@@ -2,6 +2,7 @@ package com.accessflow.controller;
 
 import com.accessflow.dto.AttendanceReportResponse;
 import com.accessflow.dto.AttendanceSummaryResponse;
+import com.accessflow.security.UserSecurity;
 import com.accessflow.service.AttendanceService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -17,6 +18,7 @@ import java.util.List;
 public class AttendanceController {
 
     private final AttendanceService attendanceService;
+    private final UserSecurity userSecurity;
 
     @GetMapping("/daily")
     @PreAuthorize("hasRole('ADMIN')")
@@ -47,9 +49,8 @@ public class AttendanceController {
     public ResponseEntity<List<AttendanceReportResponse>> getMyAttendance(
             @RequestParam LocalDate startDate,
             @RequestParam LocalDate endDate) {
-        // Get current user ID from security context
-        // For now, we'll need to extract it from the authentication
-        // This is a placeholder - would need UserSecurity integration
-        return ResponseEntity.ok(List.of());
+        Long currentUserId = userSecurity.getCurrentUserId();
+        return ResponseEntity.ok(
+                attendanceService.getUserAttendanceReport(currentUserId, startDate, endDate));
     }
 }

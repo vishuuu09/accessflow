@@ -276,7 +276,7 @@ Content-Type: application/json
 | GET | `/api/attendance/daily` | Get daily attendance report | ADMIN |
 | GET | `/api/attendance/summary` | Get attendance summary | ADMIN |
 | GET | `/api/attendance/user/{userId}` | Get attendance for user | ADMIN, FACULTY, STUDENT (own) |
-| GET | `/api/attendance/my` | Get my attendance (placeholder) | STUDENT, FACULTY |
+| GET | `/api/attendance/my` | Get my attendance (current user) | STUDENT, FACULTY |
 
 **Daily Attendance Query:**
 ```
