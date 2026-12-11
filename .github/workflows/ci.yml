@@ -90,12 +90,22 @@ jobs:
           docker run --rm -d \
             --name accessflow-test \
             -p 8080:8080 \
+            --add-host=host.docker.internal:host-gateway \
             -e SPRING_DATASOURCE_URL=jdbc:postgresql://host.docker.internal:5432/accessflow \
             -e SPRING_DATASOURCE_USERNAME=devuser \
             -e SPRING_DATASOURCE_PASSWORD=devpassword \
             -e SPRING_DATA_REDIS_HOST=host.docker.internal \
             -e SPRING_DATA_REDIS_PORT=6379 \
             accessflow-backend:${{ github.sha }}
-          sleep 30
-          curl -f http://localhost:8080/api/health || exit 1
-          docker stop accessflow-test
+          # Wait up to 90s for the app to become healthy
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:8080/api/health; then
+              echo "App is healthy"
+              docker stop accessflow-test
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "App failed to become healthy in time"
+          docker logs accessflow-test || true
+          exit 1

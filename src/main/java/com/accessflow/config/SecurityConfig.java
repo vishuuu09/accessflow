@@ -1,25 +1,27 @@
 package com.accessflow.config;
 
-import com.accessflow.config.JwtConfig;
-import com.accessflow.repository.UserRepository;
+import com.accessflow.security.UserJwtAuthenticationConverter;
+import io.jsonwebtoken.security.Keys;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.domain.AuditorAware;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 
+import javax.crypto.SecretKey;
 import java.util.Optional;
 
 @Configuration
@@ -27,7 +29,9 @@ import java.util.Optional;
 @EnableMethodSecurity(prePostEnabled = true)
 @RequiredArgsConstructor
 public class SecurityConfig {
-    private final JwtAuthenticationFilter jwtAuthenticationFilter;
+
+    private final JwtConfig jwtConfig;
+    private final UserJwtAuthenticationConverter userJwtAuthenticationConverter;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -35,31 +39,34 @@ public class SecurityConfig {
             .csrf(csrf -> csrf.disable())
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .anonymous(anonymous -> anonymous.disable())
-            .exceptionHandling(exceptions -> exceptions
-                .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
-            )
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/auth/**").permitAll()
                 .requestMatchers("/api/health").permitAll()
                 .requestMatchers("/api-docs/**", "/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html").permitAll()
                 .anyRequest().authenticated()
             )
-            .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+            .oauth2ResourceServer(oauth2 -> oauth2
+                .jwt(jwt -> jwt
+                    .decoder(jwtDecoder())
+                    .jwtAuthenticationConverter(userJwtAuthenticationConverter)
+                )
+            );
 
         return http.build();
     }
 
     /**
-     * The JWT filter is a {@code @Component}, which Spring Boot would otherwise
-     * also register directly with the servlet container. That outer registration
-     * marks the request as already filtered, so the copy inside the security
-     * chain would never run. Disable the standalone registration.
+     * OAuth2 Resource Server decoder. Validates the JWT signature and expiry
+     * with the same HMAC secret the auth endpoints use to sign tokens.
+     * Tokens are issued as HS512 (JJWT picks the strongest algorithm the
+     * 512-bit key supports), so the decoder must accept HS512 explicitly.
      */
     @Bean
-    public FilterRegistrationBean<JwtAuthenticationFilter> jwtFilterRegistration(JwtAuthenticationFilter filter) {
-        FilterRegistrationBean<JwtAuthenticationFilter> registration = new FilterRegistrationBean<>(filter);
-        registration.setEnabled(false);
-        return registration;
+    public JwtDecoder jwtDecoder() {
+        SecretKey signingKey = Keys.hmacShaKeyFor(jwtConfig.getSecret().getBytes());
+        return NimbusJwtDecoder.withSecretKey(signingKey)
+                .macAlgorithm(MacAlgorithm.HS512)
+                .build();
     }
 
     @Bean
@@ -72,8 +79,18 @@ public class SecurityConfig {
         return config.getAuthenticationManager();
     }
 
+    /**
+     * Auditing: records the authenticated user's id on created/updated
+     * entities. Returns empty for unauthenticated/system operations instead of
+     * a hard-coded id.
+     */
     @Bean
     public AuditorAware<Long> auditorAware() {
-        return () -> Optional.of(1L); // Will be replaced with actual user context later
+        return () -> Optional.ofNullable(SecurityContextHolder.getContext().getAuthentication())
+                .filter(Authentication::isAuthenticated)
+                .map(Authentication::getPrincipal)
+                .filter(UserDetailsImpl.class::isInstance)
+                .map(UserDetailsImpl.class::cast)
+                .map(details -> details.getUser().getId());
     }
 }

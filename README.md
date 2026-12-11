@@ -265,10 +265,11 @@ Content-Type: application/json
 | Method | Endpoint | Description | Roles |
 |--------|----------|-------------|-------|
 | GET | `/api/audit` | Get all audit logs | ADMIN |
-| GET | `/api/audit/user/{userId}` | Get audit logs by actor | ADMIN |
-| GET | `/api/audit/entity/{entityType}/{entityId}` | Get audit logs by entity | ADMIN |
-| GET | `/api/audit/action/{action}` | Get audit logs by action | ADMIN |
+| GET | `/api/audit/actor/{actorUserId}` | Get audit logs by actor | ADMIN |
+| GET | `/api/audit/entity-type/{entityType}` | Get audit logs by entity type | ADMIN |
 | GET | `/api/audit/range` | Get audit logs by time range | ADMIN |
+| GET | `/api/audit/actor/{actorUserId}/range` | Get audit logs by actor + time range | ADMIN |
+| GET | `/api/audit/entity?entityType=X&entityId=Y` | Get audit logs by entity | ADMIN |
 
 ### Attendance
 | Method | Endpoint | Description | Roles |
