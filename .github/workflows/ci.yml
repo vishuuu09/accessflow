@@ -54,21 +54,9 @@ jobs:
 
       - name: Run Unit Tests
         run: ./mvnw test
-        env:
-          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/accessflow
-          SPRING_DATASOURCE_USERNAME: devuser
-          SPRING_DATASOURCE_PASSWORD: devpassword
-          SPRING_DATA_REDIS_HOST: localhost
-          SPRING_DATA_REDIS_PORT: 6379
 
       - name: Run Integration Tests
-        run: ./mvnw verify -DskipUnitTests
-        env:
-          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/accessflow
-          SPRING_DATASOURCE_USERNAME: devuser
-          SPRING_DATASOURCE_PASSWORD: devpassword
-          SPRING_DATA_REDIS_HOST: localhost
-          SPRING_DATA_REDIS_PORT: 6379
+        run: ./mvnw verify
 
       - name: Generate Test Report
         uses: dorny/test-reporter@v1

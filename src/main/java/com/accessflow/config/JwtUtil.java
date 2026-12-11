@@ -21,13 +21,6 @@ public class JwtUtil {
         this.jwtConfig = jwtConfig;
     }
 
-    // Default constructor for manual instantiation in SecurityConfig
-    public JwtUtil() {
-        this.jwtConfig = new JwtConfig();
-        this.jwtConfig.setSecret("accessflow-secret-key-which-is-at-least-256-bits-long-for-hmac-sha256");
-        this.jwtConfig.setExpiration(86400000); // 24 hours
-    }
-
     private SecretKey getSigningKey() {
         return Keys.hmacShaKeyFor(jwtConfig.getSecret().getBytes());
     }
