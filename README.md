@@ -36,12 +36,12 @@ AccessFlow is a production-style Java backend system for managing campus access 
 - **Controller Layer** - REST endpoints, request validation, HTTP responses
 - **Service Layer** - Business logic, transactions, audit logging
 - **Repository Layer** - JPA data access, custom queries
-- **Security Layer** - JWT filter, role-based access control, method security
+- **Security Layer** - OAuth2 Resource Server (JWT), role-based access control, method security
 
 ### Security Flow
 1. Client sends `Authorization: Bearer <JWT>` header
-2. `JwtAuthenticationFilter` validates token before parsing
-3. `UserDetailsImpl` loaded from DB with roles/authorities
+2. Spring Security's `BearerTokenAuthenticationFilter` hands the token to a Nimbus `JwtDecoder`, which validates the HS512 signature and expiry
+3. `UserJwtAuthenticationConverter` loads the matching active `UserDetailsImpl` from the DB (unknown or deactivated users are rejected with 401)
 4. `@PreAuthorize` SpEL expressions enforce RBAC per endpoint
 
 ## Database Design

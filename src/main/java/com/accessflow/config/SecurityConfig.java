@@ -1,5 +1,6 @@
 package com.accessflow.config;
 
+import com.accessflow.security.UserDetailsImpl;
 import com.accessflow.security.UserJwtAuthenticationConverter;
 import io.jsonwebtoken.security.Keys;
 import lombok.RequiredArgsConstructor;
@@ -7,6 +8,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.domain.AuditorAware;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -16,7 +18,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.web.SecurityFilterChain;
@@ -59,7 +60,7 @@ public class SecurityConfig {
      * OAuth2 Resource Server decoder. Validates the JWT signature and expiry
      * with the same HMAC secret the auth endpoints use to sign tokens.
      * Tokens are issued as HS512 (JJWT picks the strongest algorithm the
-     * 512-bit key supports), so the decoder must accept HS512 explicitly.
+     * 512-bit key supports), so the decoder is pinned to HS512.
      */
     @Bean
     public JwtDecoder jwtDecoder() {
