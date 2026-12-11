@@ -47,7 +47,7 @@ public class NfcCardControllerIntegrationTest {
         mockMvc.perform(post("/api/cards")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"cardUid\":\"TEST123CARD\",\"userId\":" + savedUser.getId() + "}"))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.cardUid").value("TEST123CARD"));
     }
 

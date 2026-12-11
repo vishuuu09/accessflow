@@ -5,6 +5,7 @@ import com.accessflow.dto.NfcCardResponse;
 import com.accessflow.service.NfcCardService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -21,7 +22,7 @@ public class NfcCardController {
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<NfcCardResponse> issueCard(@Valid @RequestBody NfcCardRequest request) {
-        return ResponseEntity.ok(nfcCardService.issueCard(request));
+        return ResponseEntity.status(HttpStatus.CREATED).body(nfcCardService.issueCard(request));
     }
 
     @PostMapping("/{cardId}/assign/{userId}")

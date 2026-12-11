@@ -10,6 +10,7 @@ import com.accessflow.model.User;
 import com.accessflow.repository.NfcCardRepository;
 import com.accessflow.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,6 +22,7 @@ import java.time.LocalDateTime;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class NfcCardService {
 
     private final NfcCardRepository nfcCardRepository;
@@ -30,8 +32,10 @@ public class NfcCardService {
 
     @Transactional
     public NfcCardResponse issueCard(NfcCardRequest request) {
+        log.info("Issuing new NFC card with UID: {}, userId: {}", request.getCardUid(), request.getUserId());
         // Check if card UID already exists (database-level unique constraint + pre-check)
         if (nfcCardRepository.existsByCardUid(request.getCardUid())) {
+            log.warn("Card UID already registered: {}", request.getCardUid());
             throw new CardAlreadyAssignedException("Card UID '" + request.getCardUid() + "' is already registered");
         }
 

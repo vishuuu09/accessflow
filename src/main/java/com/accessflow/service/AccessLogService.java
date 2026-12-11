@@ -9,6 +9,7 @@ import com.accessflow.model.User;
 import com.accessflow.repository.AccessLogRepository;
 import com.accessflow.repository.NfcCardRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,6 +20,7 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class AccessLogService {
 
     private final AccessLogRepository accessLogRepository;
@@ -27,9 +29,15 @@ public class AccessLogService {
 
     @Transactional
     public AccessLogResponse processAccess(AccessLogRequest request, String ipAddress, String userAgent) {
+        log.info("Processing access request: cardUid={}, gateId={}, type={}",
+                request.getCardUid(), request.getGateId(), request.getAccessType());
+
         // Find the NFC card
         NfcCard card = nfcCardRepository.findByCardUidWithUser(request.getCardUid())
-                .orElseThrow(() -> new CardNotFoundException("Card not found with UID: " + request.getCardUid()));
+                .orElseThrow(() -> {
+                    log.warn("Access denied: Card not found UID={}", request.getCardUid());
+                    return new CardNotFoundException("Card not found with UID: " + request.getCardUid());
+                });
 
         User user = card.getUser();
 
@@ -51,6 +59,13 @@ public class AccessLogService {
             reason = "User account is deactivated";
         } else {
             status = AccessLog.AccessStatus.GRANTED;
+        }
+
+        if (status == AccessLog.AccessStatus.DENIED) {
+            log.warn("Access DENIED for cardUid={}, reason={}", request.getCardUid(), reason);
+        } else {
+            log.info("Access GRANTED for cardUid={}, userId={}, gateId={}",
+                    request.getCardUid(), user != null ? user.getId() : "null", request.getGateId());
         }
 
         // Create access log entry
