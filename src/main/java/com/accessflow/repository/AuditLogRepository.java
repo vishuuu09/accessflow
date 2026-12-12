@@ -9,7 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 
 @Repository
@@ -29,23 +29,23 @@ public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {
 
     @Query("SELECT al FROM AuditLog al WHERE al.timestamp BETWEEN :startTime AND :endTime ORDER BY al.timestamp DESC")
     List<AuditLog> findByTimeRange(
-            @Param("startTime") LocalDateTime startTime,
-            @Param("endTime") LocalDateTime endTime);
+            @Param("startTime") Instant startTime,
+            @Param("endTime") Instant endTime);
 
     @Query(
         value = "SELECT al FROM AuditLog al WHERE al.timestamp BETWEEN :startTime AND :endTime ORDER BY al.timestamp DESC",
         countQuery = "SELECT COUNT(al) FROM AuditLog al WHERE al.timestamp BETWEEN :startTime AND :endTime"
     )
     Page<AuditLog> findByTimeRange(
-            @Param("startTime") LocalDateTime startTime,
-            @Param("endTime") LocalDateTime endTime,
+            @Param("startTime") Instant startTime,
+            @Param("endTime") Instant endTime,
             Pageable pageable);
 
     @Query("SELECT al FROM AuditLog al WHERE al.actorUserId = :actorUserId AND al.timestamp BETWEEN :startTime AND :endTime ORDER BY al.timestamp DESC")
     List<AuditLog> findByActorAndTimeRange(
             @Param("actorUserId") Long actorUserId,
-            @Param("startTime") LocalDateTime startTime,
-            @Param("endTime") LocalDateTime endTime);
+            @Param("startTime") Instant startTime,
+            @Param("endTime") Instant endTime);
 
     @Query(
         value = "SELECT al FROM AuditLog al WHERE al.actorUserId = :actorUserId AND al.timestamp BETWEEN :startTime AND :endTime ORDER BY al.timestamp DESC",
@@ -53,8 +53,8 @@ public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {
     )
     Page<AuditLog> findByActorAndTimeRange(
             @Param("actorUserId") Long actorUserId,
-            @Param("startTime") LocalDateTime startTime,
-            @Param("endTime") LocalDateTime endTime,
+            @Param("startTime") Instant startTime,
+            @Param("endTime") Instant endTime,
             Pageable pageable);
 
     @Query("SELECT al FROM AuditLog al WHERE al.entityType = :entityType AND al.entityId = :entityId ORDER BY al.timestamp DESC")

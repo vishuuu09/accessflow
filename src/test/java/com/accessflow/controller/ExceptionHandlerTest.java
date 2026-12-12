@@ -84,7 +84,7 @@ class ExceptionHandlerTest {
     void testHandleMissingParameter() {
         MissingServletRequestParameterException ex =
                 new MissingServletRequestParameterException(
-                        "startTime", "LocalDateTime"
+                        "startTime", "Instant"
                 );
 
         var response = handler.handleMissingParameter(ex, request());

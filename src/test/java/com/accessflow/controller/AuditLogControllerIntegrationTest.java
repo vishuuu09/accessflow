@@ -11,7 +11,7 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -32,7 +32,7 @@ class AuditLogControllerIntegrationTest {
             String action,
             String entityType,
             Long entityId,
-            LocalDateTime timestamp) {
+            Instant timestamp) {
 
         AuditLog log = AuditLog.builder()
                 .actorUserId(actorUserId)
@@ -48,11 +48,11 @@ class AuditLogControllerIntegrationTest {
     }
 
     private void createTestLogs() {
-        LocalDateTime now = LocalDateTime.now();
+        Instant now = Instant.now();
 
-        createAuditLog(101L, "CREATE", "USER", 1L, now.minusMinutes(3));
-        createAuditLog(101L, "UPDATE", "USER", 1L, now.minusMinutes(2));
-        createAuditLog(202L, "DELETE", "CARD", 2L, now.minusMinutes(1));
+        createAuditLog(101L, "CREATE", "USER", 1L, now.minus(3, java.time.temporal.ChronoUnit.MINUTES));
+        createAuditLog(101L, "UPDATE", "USER", 1L, now.minus(2, java.time.temporal.ChronoUnit.MINUTES));
+        createAuditLog(202L, "DELETE", "CARD", 2L, now.minus(1, java.time.temporal.ChronoUnit.MINUTES));
     }
 
     // =========================================================
@@ -180,8 +180,8 @@ class AuditLogControllerIntegrationTest {
 
         createTestLogs();
 
-        LocalDateTime start = LocalDateTime.now().minusMinutes(10);
-        LocalDateTime end = LocalDateTime.now();
+        Instant start = Instant.now().minus(10, java.time.temporal.ChronoUnit.MINUTES);
+        Instant end = Instant.now();
 
         mockMvc.perform(get("/api/audit/range/paged")
                         .param("startTime", start.toString())
@@ -196,8 +196,8 @@ class AuditLogControllerIntegrationTest {
 
         createTestLogs();
 
-        LocalDateTime start = LocalDateTime.now().minusMinutes(10);
-        LocalDateTime end = LocalDateTime.now();
+        Instant start = Instant.now().minus(10, java.time.temporal.ChronoUnit.MINUTES);
+        Instant end = Instant.now();
 
         mockMvc.perform(get("/api/audit/actor/101/range/paged")
                         .param("startTime", start.toString())
@@ -214,8 +214,8 @@ class AuditLogControllerIntegrationTest {
     @WithMockUser(roles = "ADMIN")
     void getLogsByTimeRangePagedRejectsInvalidRange() throws Exception {
 
-        LocalDateTime start = LocalDateTime.now();
-        LocalDateTime end = start.minusDays(1);
+        Instant start = Instant.now();
+        Instant end = start.minus(1, java.time.temporal.ChronoUnit.DAYS);
 
         mockMvc.perform(get("/api/audit/range/paged")
                         .param("startTime", start.toString())

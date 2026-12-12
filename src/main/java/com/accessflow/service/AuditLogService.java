@@ -13,7 +13,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -47,7 +47,7 @@ public class AuditLogService {
                 )))
                 .ipAddress(ipAddress)
                 .userAgent(userAgent)
-                .timestamp(LocalDateTime.now())
+                .timestamp(Instant.now())
                 .build();
 
         auditLogRepository.save(auditLog);
@@ -66,7 +66,7 @@ public class AuditLogService {
                 .newValues(newValues)
                 .ipAddress(ipAddress)
                 .userAgent(userAgent)
-                .timestamp(LocalDateTime.now())
+                .timestamp(Instant.now())
                 .build();
 
         auditLogRepository.save(auditLog);
@@ -97,7 +97,7 @@ public class AuditLogService {
 
     @Transactional(readOnly = true)
     public List<AuditLogResponse> getLogsByTimeRange(
-            LocalDateTime startTime, LocalDateTime endTime) {
+            Instant startTime, Instant endTime) {
 
         return auditLogRepository.findByTimeRange(startTime, endTime).stream()
                 .map(this::toResponse)
@@ -106,7 +106,7 @@ public class AuditLogService {
 
     @Transactional(readOnly = true)
     public List<AuditLogResponse> getLogsByActorAndTimeRange(
-            Long actorUserId, LocalDateTime startTime, LocalDateTime endTime) {
+            Long actorUserId, Instant startTime, Instant endTime) {
 
         return auditLogRepository.findByActorAndTimeRange(
                 actorUserId, startTime, endTime
@@ -141,7 +141,7 @@ public class AuditLogService {
 
     @Transactional(readOnly = true)
     public Page<AuditLogResponse> getLogsByTimeRange(
-            LocalDateTime startTime, LocalDateTime endTime, Pageable pageable) {
+            Instant startTime, Instant endTime, Pageable pageable) {
 
         return auditLogRepository.findByTimeRange(startTime, endTime, pageable)
                 .map(this::toResponse);
@@ -149,8 +149,8 @@ public class AuditLogService {
 
     @Transactional(readOnly = true)
     public Page<AuditLogResponse> getLogsByActorAndTimeRange(
-            Long actorUserId, LocalDateTime startTime,
-            LocalDateTime endTime, Pageable pageable) {
+            Long actorUserId, Instant startTime,
+            Instant endTime, Pageable pageable) {
 
         return auditLogRepository.findByActorAndTimeRange(
                 actorUserId, startTime, endTime, pageable

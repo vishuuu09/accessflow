@@ -14,7 +14,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.Set;
 
@@ -57,8 +57,8 @@ public class AuditLogController {
     @GetMapping("/range")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<List<AuditLogResponse>> getLogsByTimeRange(
-            @RequestParam LocalDateTime startTime,
-            @RequestParam LocalDateTime endTime) {
+            @RequestParam Instant startTime,
+            @RequestParam Instant endTime) {
         validateRange(startTime, endTime);
         return ResponseEntity.ok(auditLogService.getLogsByTimeRange(startTime, endTime));
     }
@@ -67,8 +67,8 @@ public class AuditLogController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<List<AuditLogResponse>> getLogsByActorAndTimeRange(
             @PathVariable Long actorUserId,
-            @RequestParam LocalDateTime startTime,
-            @RequestParam LocalDateTime endTime) {
+            @RequestParam Instant startTime,
+            @RequestParam Instant endTime) {
         validateRange(startTime, endTime);
         return ResponseEntity.ok(
                 auditLogService.getLogsByActorAndTimeRange(actorUserId, startTime, endTime));
@@ -126,8 +126,8 @@ public class AuditLogController {
     @GetMapping("/range/paged")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Page<AuditLogResponse>> getLogsByTimeRangePaged(
-            @RequestParam LocalDateTime startTime,
-            @RequestParam LocalDateTime endTime,
+            @RequestParam Instant startTime,
+            @RequestParam Instant endTime,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(defaultValue = "timestamp") String sortBy,
@@ -144,8 +144,8 @@ public class AuditLogController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Page<AuditLogResponse>> getLogsByActorAndTimeRangePaged(
             @PathVariable Long actorUserId,
-            @RequestParam LocalDateTime startTime,
-            @RequestParam LocalDateTime endTime,
+            @RequestParam Instant startTime,
+            @RequestParam Instant endTime,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(defaultValue = "timestamp") String sortBy,
@@ -204,7 +204,7 @@ public class AuditLogController {
         return PageRequest.of(page, size, Sort.by(sortDirection, sortBy));
     }
 
-    private void validateRange(LocalDateTime startTime, LocalDateTime endTime) {
+    private void validateRange(Instant startTime, Instant endTime) {
         if (startTime.isAfter(endTime)) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
