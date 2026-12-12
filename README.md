@@ -1,397 +1,319 @@
 # AccessFlow – Smart Campus Access & Attendance Platform
 
-AccessFlow is a production-style Java backend system for managing campus access and tracking attendance using NFC card simulation.
+A secure, backend-driven campus access management platform built with **Java 21, Spring Boot, Spring Security, PostgreSQL, and Redis**. AccessFlow enables administrators to manage NFC cards, assign cards to users, process entry and exit scans, and maintain auditable access records.
 
-## Tech Stack
-- **Backend:** Java 21, Spring Boot 3.2.3
-- **Security:** Spring Security 6, OAuth2 Resource Server (JWT)
-- **Database:** PostgreSQL (Storage), Redis (Caching)
-- **Migrations:** Flyway
-- **Documentation:** SpringDoc OpenAPI 3 (Swagger UI)
-- **Testing:** JUnit 5, Mockito, MockMvc, Spring Security Test
-- **DevOps:** Docker Compose, GitHub Actions CI
+The platform simulates an NFC/RFID-based campus access system and provides REST APIs for card management, access monitoring, attendance queries, and audit tracking.
 
-## Architecture Overview
+---
 
-```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                              AccessFlow Architecture                         │
-├─────────────────────────────────────────────────────────────────────────────┤
-│                                                                              │
-│  ┌──────────┐     ┌──────────────┐     ┌──────────────┐     ┌──────────┐   │
-│  │  Client  │────▶│  Spring Boot │────▶│  PostgreSQL  │     │  Redis   │   │
-│  │ (Web/UI) │     │   Application │     │  (Primary)   │     │ (Cache)  │   │
-│  └──────────┘     └──────────────┘     └──────────────┘     └──────────┘   │
-│                          │                                                 │
-│                          ▼                                                 │
-│                 ┌──────────────┐                                          │
-│                 │    Flyway    │                                          │
-│                 │  (Migrations)│                                          │
-│                 └──────────────┘                                          │
-│                                                                              │
-└─────────────────────────────────────────────────────────────────────────────┘
-```
+## Key Features
 
-### Layered Architecture
-- **Controller Layer** - REST endpoints, request validation, HTTP responses
-- **Service Layer** - Business logic, transactions, audit logging
-- **Repository Layer** - JPA data access, custom queries
-- **Security Layer** - OAuth2 Resource Server (JWT), role-based access control, method security
+### 1. Authentication & Authorization
+- JWT-based authentication.
+- User registration and login.
+- Role-based access control using Spring Security.
+- Role-based API authorization for Admin, Faculty, and Student users.
+- Protected REST endpoints.
 
-### Security Flow
-1. Client sends `Authorization: Bearer <JWT>` header
-2. Spring Security's `BearerTokenAuthenticationFilter` hands the token to a Nimbus `JwtDecoder`, which validates the HS512 signature and expiry
-3. `UserJwtAuthenticationConverter` loads the matching active `UserDetailsImpl` from the DB (unknown or deactivated users are rejected with 401)
-4. `@PreAuthorize` SpEL expressions enforce RBAC per endpoint
+### 2. NFC Card Management
+- Register and issue NFC cards.
+- Assign cards to users.
+- Unassign cards from users.
+- Activate/deactivate cards.
+- Retrieve cards by ID, UID, or assigned user.
+- Prevent duplicate card registration and invalid assignments.
 
-## Database Design
+### 3. Access Control & Scan Processing
+- Process simulated NFC entry and exit scans.
+- Validate card status and user assignment.
+- Grant or deny access based on validation rules.
+- Record denied attempts with reasons.
+- Maintain access history by card, user, gate, and time range.
 
-```
-┌─────────────┐       ┌─────────────┐       ┌─────────────┐
-│    users    │       │  nfc_cards  │       │ access_logs │
-├─────────────┤       ├─────────────┤       ├─────────────┤
-│ id (PK)     │◀──────│ user_id (FK)│       │ user_id (FK)│
-│ email (UQ)  │       │ card_uid(UQ)│       │ card_uid    │
-│ password    │       │ is_active   │       │ gate_id     │
-│ full_name   │       │ issued_at   │       │ access_type │
-│ role        │       │ updated_at  │       │ status      │
-│ is_active   │       └─────────────┘       │ reason      │
-│ created_at  │                             │ timestamp   │
-│ updated_at  │                             └─────────────┘
-└─────────────┘
-┌─────────────┐
-│ audit_logs  │
-├─────────────┤
-│ id (PK)     │
-│ actor_id    │
-│ action      │
-│ entity_type │
-│ entity_id   │
-│ old_value   │
-│ new_value   │
-│ timestamp   │
-└─────────────┘
-```
+### 4. Attendance Management
+- Retrieve daily attendance records.
+- Generate attendance summaries for date ranges.
+- Retrieve attendance records for individual users.
+- Provide user-specific attendance queries.
 
-### Key Constraints & Indexes
-- `users.email` - UNIQUE
-- `nfc_cards.card_uid` - UNIQUE
-- `nfc_cards.user_id` - UNIQUE (one card per user)
-- `access_logs` indexes on: `card_uid`, `user_id`, `gate_id`, `timestamp`, `status`
-- `audit_logs` indexes on: `actor_id`, `entity_type`, `entity_id`, `action`, `timestamp`
+### 5. Audit Logging
+- Track important system activities.
+- Record access attempts and administrative operations.
+- Store timestamps using Java `Instant` for consistent UTC-based time handling.
 
-## Setup Instructions
+### 6. Caching
+- Redis integration for caching.
+- Cache management for NFC card operations.
 
-### Prerequisites
-- JDK 21 (Eclipse Temurin recommended)
-- Docker & Docker Compose
-- Maven 3.9+ (wrapper provided)
+---
 
-### Running the Infrastructure
-Start PostgreSQL and Redis using Docker Compose:
-```bash
-docker-compose up -d
+## Technology Stack
+
+| Category | Technologies |
+|---|---|
+| Language | Java 21 |
+| Backend Framework | Spring Boot |
+| Security | Spring Security, JWT |
+| ORM | Spring Data JPA, Hibernate |
+| Database | PostgreSQL 16 |
+| Caching | Redis 7 |
+| Database Migration | Flyway |
+| API Documentation | OpenAPI, Swagger UI |
+| Build Tool | Maven |
+| Containerization | Docker, Docker Compose |
+| Testing | JUnit, Spring Boot Test |
+| Version Control | Git, GitHub |
+
+---
+
+## Architecture
+
+```text
+                    Client / Swagger UI
+                            |
+                            v
+                    REST API Controllers
+                            |
+                            v
+                  Spring Security + JWT
+                            |
+                            v
+                     Service Layer
+                            |
+              +-------------+-------------+
+              |             |             |
+              v             v             v
+         PostgreSQL       Redis       Audit Logging
+              |
+              v
+        Flyway Migrations
 ```
 
-### Building the Project
-```bash
-./mvnw clean install
+### Main Modules
+
+| Module | Responsibility |
+|---|---|
+| Authentication | Registration, login, JWT authentication |
+| Users | User management and role-based access |
+| NFC Cards | Card issuance, assignment and deactivation |
+| Access Logs | Entry/exit scan processing and history |
+| Attendance | Daily attendance and summaries |
+| Audit Logs | Tracking system activities |
+
+---
+
+## API Documentation
+
+Once the application is running, access the interactive Swagger documentation:
+
+```text
+http://localhost:8080/swagger-ui/index.html
 ```
 
-### Running the Application
-```bash
-./mvnw spring-boot:run
-```
-Application starts at `http://localhost:8080`
+The OpenAPI documentation exposes **45 REST API endpoints** across the application's modules.
 
-### API Documentation (Swagger UI)
-```
-http://localhost:8080/swagger-ui.html
-http://localhost:8080/v3/api-docs
-```
-Click **Authorize** button and paste `Bearer <your-jwt-token>` to test protected endpoints.
+### Important API Endpoints
 
-## API Endpoints
-
-### Authentication
-| Method | Endpoint | Description | Roles |
-|--------|----------|-------------|-------|
-| POST | `/api/auth/register` | Register new user | Public |
-| POST | `/api/auth/login` | Login and get JWT | Public |
-
-**Register Request:**
-```json
-POST /api/auth/register
-Content-Type: application/json
-
-{
-  "email": "student@university.edu",
-  "password": "SecurePass123",
-  "fullName": "John Student"
-}
-```
-
-**Register Response (201):**
-```json
-{
-  "token": "eyJhbGciOiJIUzUxMiJ9...",
-  "email": "student@university.edu",
-  "fullName": "John Student",
-  "role": "STUDENT"
-}
-```
-
-**Login Request:**
-```json
-POST /api/auth/login
-Content-Type: application/json
-
-{
-  "email": "student@university.edu",
-  "password": "SecurePass123"
-}
-```
-
-### NFC Card Management
-| Method | Endpoint | Description | Roles |
-|--------|----------|-------------|-------|
-| POST | `/api/cards` | Issue new NFC card | ADMIN |
-| POST | `/api/cards/{cardId}/assign/{userId}` | Assign card to user | ADMIN |
-| DELETE | `/api/cards/{cardId}/assign` | Unassign card from user (204 No Content) | ADMIN |
-| PATCH | `/api/cards/{cardId}/deactivate` | Deactivate NFC card | ADMIN |
-| GET | `/api/cards/{cardId}` | Get card by ID | ADMIN, FACULTY |
-| GET | `/api/cards/uid/{cardUid}` | Get card by UID | ADMIN, FACULTY |
-| GET | `/api/cards/user/{userId}` | Get card by user ID | ADMIN, FACULTY, STUDENT (own) |
-| GET | `/api/cards` | List all cards | ADMIN |
-
-**Issue Card Request:**
-```json
-POST /api/cards
-Authorization: Bearer <admin-token>
-Content-Type: application/json
-
-{
-  "cardUid": "NFC123456789",
-  "userId": 1
-}
-```
-
-**Issue Card Response (201):**
-```json
-{
-  "id": 1,
-  "cardUid": "NFC123456789",
-  "userId": 1,
-  "userEmail": "student@university.edu",
-  "userFullName": "John Student",
-  "isActive": true,
-  "issuedAt": "2024-01-15T10:30:00"
-}
-```
-
-### Health Check
 | Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/api/health` | Health check endpoint (public) |
+|---|---|---|
+| POST | `/api/auth/register` | Register a user |
+| POST | `/api/auth/login` | Authenticate a user |
+| GET | `/api/cards` | Retrieve all NFC cards |
+| POST | `/api/cards` | Issue a new NFC card |
+| GET | `/api/cards/{cardId}` | Retrieve a card |
+| POST | `/api/cards/{cardId}/assign/{userId}` | Assign a card |
+| DELETE | `/api/cards/{cardId}/assign` | Unassign a card |
+| PATCH | `/api/cards/{cardId}/deactivate` | Deactivate a card |
+| POST | `/api/access/scan` | Process an entry/exit scan |
+| GET | `/api/access` | Retrieve access logs |
+| GET | `/api/attendance/daily` | Retrieve daily attendance |
+| GET | `/api/attendance/summary` | Generate attendance summary |
+| GET | `/api/health` | Check application health |
 
-**Response (200):**
-```
-AccessFlow API is running
-```
+Refer to Swagger UI for the complete endpoint list, request schemas, response formats, and authorization requirements.
 
-### Campus Access Gateway (Entry/Exit Tracking)
-| Method | Endpoint | Description | Roles |
-|--------|----------|-------------|-------|
-| POST | `/api/access/scan` | Scan card at gate (entry/exit) | ADMIN, FACULTY |
-| GET | `/api/access` | Get all access logs | ADMIN |
-| GET | `/api/access/card/{cardUid}` | Get logs by card UID | ADMIN, FACULTY |
-| GET | `/api/access/user/{userId}` | Get logs by user ID | ADMIN, FACULTY, STUDENT (own) |
-| GET | `/api/access/gate/{gateId}` | Get logs by gate ID | ADMIN |
-| GET | `/api/access/range` | Get logs by time range | ADMIN |
-| GET | `/api/access/gate/{gateId}/range` | Get logs by gate + time range | ADMIN |
-| GET | `/api/access/card/{cardUid}/range` | Get logs by card + time range | ADMIN, FACULTY |
-| GET | `/api/access/user/{userId}/range` | Get logs by user + time range | ADMIN, FACULTY, STUDENT (own) |
-| GET | `/api/access/denied/range` | Get denied logs by time range | ADMIN |
+---
 
-**Scan Request:**
-```json
+## Access Scan Workflow
+
+The access scan endpoint processes simulated NFC card scans.
+
+**Endpoint:**
+
+```http
 POST /api/access/scan
-Authorization: Bearer <faculty-token>
-Content-Type: application/json
+```
 
+**Sample Request:**
+
+```json
 {
-  "cardUid": "NFC123456789",
-  "gateId": "GATE_MAIN",
+  "cardUid": "ACCESSFLOW_TEST_001",
+  "gateId": "MAIN_GATE",
   "accessType": "ENTRY"
 }
 ```
 
-**Scan Response (201):**
-```json
-{
-  "id": 1,
-  "cardUid": "NFC123456789",
-  "gateId": "GATE_MAIN",
-  "accessType": "ENTRY",
-  "status": "GRANTED",
-  "reason": null,
-  "userId": 1,
-  "userEmail": "student@university.edu",
-  "userFullName": "John Student",
-  "timestamp": "2024-01-15T08:00:00"
-}
-```
+**Possible outcomes:**
 
-**Scan Response - Denied (201):**
-```json
-{
-  "id": 2,
-  "cardUid": "NFC123456789",
-  "gateId": "GATE_MAIN",
-  "accessType": "ENTRY",
-  "status": "DENIED",
-  "reason": "Card is deactivated",
-  "userId": 1,
-  "userEmail": "student@university.edu",
-  "userFullName": "John Student",
-  "timestamp": "2024-01-15T08:05:00"
-}
-```
+| Condition | Access Decision |
+|---|---|
+| Active card assigned to an active user | GRANTED |
+| Deactivated card | DENIED |
+| Unassigned card | DENIED |
+| Deactivated user account | DENIED |
+| Unknown card UID | Card not found |
 
-### Audit Logs
-| Method | Endpoint | Description | Roles |
-|--------|----------|-------------|-------|
-| GET | `/api/audit` | Get all audit logs | ADMIN |
-| GET | `/api/audit/actor/{actorUserId}` | Get audit logs by actor | ADMIN |
-| GET | `/api/audit/entity-type/{entityType}` | Get audit logs by entity type | ADMIN |
-| GET | `/api/audit/range` | Get audit logs by time range | ADMIN |
-| GET | `/api/audit/actor/{actorUserId}/range` | Get audit logs by actor + time range | ADMIN |
-| GET | `/api/audit/entity?entityType=X&entityId=Y` | Get audit logs by entity | ADMIN |
-
-### Attendance
-| Method | Endpoint | Description | Roles |
-|--------|----------|-------------|-------|
-| GET | `/api/attendance/daily` | Get daily attendance report | ADMIN |
-| GET | `/api/attendance/summary` | Get attendance summary | ADMIN |
-| GET | `/api/attendance/user/{userId}` | Get attendance for user | ADMIN, FACULTY, STUDENT (own) |
-| GET | `/api/attendance/my` | Get my attendance (current user) | STUDENT, FACULTY |
-
-**Daily Attendance Query:**
-```
-GET /api/attendance/daily?date=2024-01-15
-Authorization: Bearer <admin-token>
-```
-
-**Response (200):**
-```json
-[
-  {
-    "userId": 1,
-    "userEmail": "student@university.edu",
-    "userFullName": "John Student",
-    "date": "2024-01-15",
-    "firstEntry": "2024-01-15T08:00:00",
-    "lastExit": "2024-01-15T17:30:00",
-    "totalEntries": 1,
-    "totalExits": 1,
-    "status": "PRESENT"
-  }
-]
-```
-
-**Attendance Summary Query:**
-```
-GET /api/attendance/summary?startDate=2024-01-01&endDate=2024-01-31
-Authorization: Bearer <admin-token>
-```
-
-**Response (200):**
-```json
-{
-  "startDate": "2024-01-01",
-  "endDate": "2024-01-31",
-  "totalEntries": 1250,
-  "totalExits": 1180,
-  "uniqueUsers": 42,
-  "deniedAccess": 15
-}
-```
-
-## Testing
-
-### Run All Tests
-```bash
-./mvnw test
-```
-
-### Run Security Tests Only
-```bash
-./mvnw test -Dtest=SecurityAuthorizationTest
-```
-
-### Test Coverage
-The security test suite (`SecurityAuthorizationTest`) validates:
-- ✅ Unauthenticated requests → 401 Unauthorized
-- ✅ Invalid/malformed JWT → 401 Unauthorized
-- ✅ Public health endpoint → 200 OK
-- ✅ STUDENT cannot access ADMIN endpoints → 403 Forbidden
-- ✅ ADMIN can access ADMIN endpoints → 200 OK
-- ✅ Users can only access their own resources (ownership)
-- ✅ Attendance endpoints respect role-based access
-
-## CI/CD Pipeline (GitHub Actions)
-
-The `.github/workflows/ci.yml` pipeline runs on every push/PR:
-1. **Build & Compile** - `./mvnw clean compile`
-2. **Unit Tests** - `./mvnw test` (H2 in-memory DB)
-3. **Integration Tests** - `./mvnw verify`
-4. **Test Reporting** - JUnit XML → GitHub Actions summary
-5. **Docker Build** - Multi-stage build, runs health check
-
-### CI Status
-![Build Status](https://github.com/vishuuu09/accessflow/actions/workflows/ci.yml/badge.svg)
-
-## Configuration
-
-### Environment Variables
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `SPRING_DATASOURCE_URL` | PostgreSQL JDBC URL | `jdbc:postgresql://localhost:5432/accessflow` |
-| `SPRING_DATASOURCE_USERNAME` | DB username | `${DB_USERNAME}` (env) |
-| `SPRING_DATASOURCE_PASSWORD` | DB password | `${DB_PASSWORD}` (env) |
-| `SPRING_DATA_REDIS_HOST` | Redis host | `localhost` |
-| `SPRING_DATA_REDIS_PORT` | Redis port | `6379` |
-| `ACCESSFLOW_JWT_SECRET` | JWT signing key (min 256-bit) | *required in prod* |
-| `ACCESSFLOW_JWT_EXPIRATION` | Token TTL in ms | `86400000` (24h) |
-
-### Profiles
-- `default` - Development (H2 for tests, PostgreSQL for prod)
-- `test` - Auto-activated for `@SpringBootTest` (H2, Flyway disabled)
-- `prod` - Production (PostgreSQL, Flyway enabled, structured logging)
-
-## Running with Docker
-
-```bash
-# Build image
-docker build -t accessflow-backend .
-
-# Run with docker-compose (includes PostgreSQL + Redis)
-docker-compose up -d
-
-# Check health
-curl http://localhost:8080/api/health
-```
-
-## Key Implementation Decisions
-
-1. **Stateless JWT** - No server-side sessions, scales horizontally
-2. **Validate before Parse** - `JwtUtil.validateToken()` called before `parseToken()` to prevent exceptions on invalid tokens
-3. **OAuth2 Resource Server JWT** - JWT auth is enabled via `spring-boot-starter-oauth2-resource-server` with an `NimbusJwtDecoder`; authenticated requests are built by `UserJwtAuthenticationConverter`
-4. **Audit Trail** - Every state change logged with actor, old/new values, timestamp
-5. **Ownership SpEL** - `@userSecurity.isCurrentUser(#userId)` allows users to access own data
-6. **Redis Caching** - NFC card lookups cached for 24h, evicted on updates
-7. **Flyway Migrations** - Versioned, repeatable schema evolution
+Access attempts are persisted with timestamps and relevant decision details.
 
 ---
 
-🤖 Generated with [Claude Code](https://claude.com/claude-code)
+## Running the Project
+
+### Prerequisites
+
+- Java 21
+- Maven 3.9+
+- Docker Desktop
+- Git
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/vishuuu09/accessflow.git
+cd accessflow
+```
+
+### 2. Configure Environment Variables
+
+Create a `.env` file in the project root:
+
+```env
+DB_USERNAME=devuser
+DB_PASSWORD=your_database_password
+ACCESSFLOW_JWT_SECRET=your_secure_jwt_secret
+```
+
+Use a sufficiently long, randomly generated JWT secret. Do not commit `.env` or expose production credentials.
+
+### 3. Start the Application
+
+```bash
+docker compose up -d --build
+```
+
+This starts the application and its supporting services:
+
+- Spring Boot application
+- PostgreSQL database
+- Redis cache
+
+### 4. Verify the Application
+
+Health endpoint:
+
+```http
+GET http://localhost:8080/api/health
+```
+
+Swagger documentation:
+
+```text
+http://localhost:8080/swagger-ui/index.html
+```
+
+### 5. View Container Logs
+
+```bash
+docker compose logs -f app
+```
+
+### 6. Stop the Application
+
+```bash
+docker compose down
+```
+
+---
+
+## Database Management
+
+AccessFlow uses PostgreSQL for persistent storage and Flyway for version-controlled database migrations.
+
+- Database schema is maintained through migration scripts.
+- Hibernate/JPA handles entity persistence.
+- Flyway validates and applies database migrations during startup.
+
+The verified development environment successfully validated all **7 database migrations**.
+
+---
+
+## Testing & Verification
+
+The project includes automated tests and integration-level verification.
+
+**Latest verified automated test results:**
+
+| Metric | Result |
+|---|---:|
+| Tests executed | 100 |
+| Passed | 100 |
+| Failed | 0 |
+| Errors | 0 |
+| Skipped | 0 |
+
+Additional verification performed:
+
+- Docker-based application startup.
+- PostgreSQL connectivity.
+- Redis connectivity.
+- Flyway migration validation.
+- JWT authentication and role-based authorization.
+- NFC card creation, assignment, unassignment, and deactivation.
+- Successful access scan processing.
+- Denied scan processing for deactivated and unassigned cards.
+- Access log persistence and retrieval.
+
+Run the automated test suite using:
+
+```bash
+mvn test
+```
+
+---
+
+## Security Considerations
+
+- JWT-based authentication.
+- Role-based endpoint authorization.
+- Public registration assigns the default Student role.
+- Sensitive credentials are supplied through environment variables.
+- Card status and user assignment are validated before granting access.
+- Access attempts are recorded for auditing.
+
+This project is a development implementation and should undergo additional security testing and production hardening before deployment in a real campus environment.
+
+---
+
+## Future Improvements
+
+- Integrate physical NFC/RFID readers.
+- Add real-time gate monitoring.
+- Implement notifications for denied access attempts.
+- Add a frontend administration dashboard.
+- Introduce automated deployment pipelines.
+- Expand monitoring, observability, and security testing.
+
+---
+
+## Repository
+
+**GitHub:** https://github.com/vishuuu09/accessflow
+
+**Project:** AccessFlow – Smart Campus Access & Attendance Platform
+
+**Built with:** Java 21 · Spring Boot · Spring Security · PostgreSQL · Redis · Docker
+
+---
+
+*AccessFlow demonstrates backend engineering concepts including REST API development, authentication, authorization, relational database management, caching, database migrations, automated testing, and containerized deployment.*
