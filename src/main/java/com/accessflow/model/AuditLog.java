@@ -1,10 +1,21 @@
+
 package com.accessflow.model;
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.Table;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDateTime;
 
@@ -20,7 +31,7 @@ public class AuditLog {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "actor_user_id", nullable = false)
+    @Column(name = "actor_user_id", nullable = true)
     private Long actorUserId;
 
     @Column(name = "action", nullable = false, length = 50)
@@ -32,10 +43,12 @@ public class AuditLog {
     @Column(name = "entity_id")
     private Long entityId;
 
-    @Column(name = "old_values", columnDefinition = "JSONB")
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "old_values", columnDefinition = "jsonb")
     private String oldValues;
 
-    @Column(name = "new_values", columnDefinition = "JSONB")
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "new_values", columnDefinition = "jsonb")
     private String newValues;
 
     @Column(name = "ip_address", length = 45)
@@ -55,6 +68,7 @@ public class AuditLog {
         if (createdAt == null) {
             createdAt = LocalDateTime.now();
         }
+
         if (timestamp == null) {
             timestamp = LocalDateTime.now();
         }
