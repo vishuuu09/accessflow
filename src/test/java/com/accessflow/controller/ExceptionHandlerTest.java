@@ -1,12 +1,16 @@
 package com.accessflow.controller;
 
+import com.accessflow.dto.ApiErrorResponse;
 import com.accessflow.exception.CardAlreadyAssignedException;
 import com.accessflow.exception.CardNotFoundException;
 import com.accessflow.exception.DuplicateEmailException;
 import com.accessflow.exception.GlobalExceptionHandler;
+import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.BindException;
 import org.springframework.validation.FieldError;
@@ -17,126 +21,166 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 
 import static org.junit.jupiter.api.Assertions.*;
 
-public class ExceptionHandlerTest {
+class ExceptionHandlerTest {
 
     private final GlobalExceptionHandler handler = new GlobalExceptionHandler();
 
+    private HttpServletRequest request() {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setRequestURI("/api/test");
+        return request;
+    }
+
     @Test
-    public void testHandleValidationExceptions() {
+    void testHandleValidationExceptions() {
         BindException bindException = new BindException(new Object(), "test");
-        bindException.addError(new FieldError("test", "email", "must be a valid email"));
+        bindException.addError(
+                new FieldError("test", "email", "must be a valid email")
+        );
 
-        MethodArgumentNotValidException ex = new MethodArgumentNotValidException(null, bindException.getBindingResult());
+        MethodArgumentNotValidException ex =
+                new MethodArgumentNotValidException(null, bindException.getBindingResult());
 
-        var response = handler.handleValidationExceptions(ex);
+        var response = handler.handleValidationExceptions(ex, request());
 
         assertEquals(400, response.getStatusCode().value());
-        assertNotNull(response.getBody());
-        assertTrue(response.getBody().containsKey("email"));
-        assertEquals("must be a valid email", response.getBody().get("email"));
+
+        ApiErrorResponse body = response.getBody();
+        assertNotNull(body);
+        assertEquals("Validation failed", body.getMessage());
+        assertEquals("Bad Request", body.getError());
+        assertEquals("/api/test", body.getPath());
+        assertNotNull(body.getTimestamp());
+        assertEquals("must be a valid email", body.getFieldErrors().get("email"));
     }
 
     @Test
-    public void testHandleHttpMessageNotReadable() {
-        HttpMessageNotReadableException ex = new HttpMessageNotReadableException("JSON parse error");
+    void testHandleHttpMessageNotReadable() {
+        HttpMessageNotReadableException ex =
+                new HttpMessageNotReadableException("JSON parse error");
 
-        var response = handler.handleHttpMessageNotReadable(ex);
-
-        assertEquals(400, response.getStatusCode().value());
-        assertNotNull(response.getBody());
-        assertEquals("Malformed request body", response.getBody().get("message"));
-    }
-
-    @Test
-    public void testHandleMethodArgumentTypeMismatch() {
-        MethodArgumentTypeMismatchException ex = new MethodArgumentTypeMismatchException(
-                "abc", Long.class, "id", null, null);
-
-        var response = handler.handleMethodArgumentTypeMismatch(ex);
+        var response = handler.handleHttpMessageNotReadable(ex, request());
 
         assertEquals(400, response.getStatusCode().value());
         assertNotNull(response.getBody());
-        assertEquals("Invalid parameter value", response.getBody().get("message"));
+        assertEquals("Malformed request body", response.getBody().getMessage());
     }
 
     @Test
-    public void testHandleMissingParameter() {
-        MissingServletRequestParameterException ex = new MissingServletRequestParameterException(
-                "startTime", "LocalDateTime");
+    void testHandleMethodArgumentTypeMismatch() {
+        MethodArgumentTypeMismatchException ex =
+                new MethodArgumentTypeMismatchException(
+                        "abc", Long.class, "id", null, null
+                );
 
-        var response = handler.handleMissingParameter(ex);
+        var response = handler.handleMethodArgumentTypeMismatch(ex, request());
 
         assertEquals(400, response.getStatusCode().value());
         assertNotNull(response.getBody());
-        assertEquals("Missing request parameter", response.getBody().get("message"));
+        assertEquals("Invalid parameter value", response.getBody().getMessage());
     }
 
     @Test
-    public void testHandleServletRequestBindingException() {
-        ServletRequestBindingException ex = new ServletRequestBindingException("Binding error");
+    void testHandleMissingParameter() {
+        MissingServletRequestParameterException ex =
+                new MissingServletRequestParameterException(
+                        "startTime", "LocalDateTime"
+                );
 
-        var response = handler.handleMissingParameter(ex);
+        var response = handler.handleMissingParameter(ex, request());
 
         assertEquals(400, response.getStatusCode().value());
         assertNotNull(response.getBody());
-        assertEquals("Missing request parameter", response.getBody().get("message"));
+        assertEquals("Missing request parameter", response.getBody().getMessage());
     }
 
     @Test
-    public void testHandleCardNotFound() {
-        CardNotFoundException ex = new CardNotFoundException("Card not found with ID: 999");
+    void testHandleServletRequestBindingException() {
+        ServletRequestBindingException ex =
+                new ServletRequestBindingException("Binding error");
 
-        var response = handler.handleCardNotFound(ex);
+        var response = handler.handleMissingParameter(ex, request());
+
+        assertEquals(400, response.getStatusCode().value());
+        assertNotNull(response.getBody());
+        assertEquals("Missing request parameter", response.getBody().getMessage());
+    }
+
+    @Test
+    void testHandleCardNotFound() {
+        CardNotFoundException ex =
+                new CardNotFoundException("Card not found with ID: 999");
+
+        var response = handler.handleCardNotFound(ex, request());
 
         assertEquals(404, response.getStatusCode().value());
         assertNotNull(response.getBody());
-        assertEquals("Card not found with ID: 999", response.getBody().get("message"));
+        assertEquals("Card not found with ID: 999", response.getBody().getMessage());
     }
 
     @Test
-    public void testHandleCardAlreadyAssigned() {
-        CardAlreadyAssignedException ex = new CardAlreadyAssignedException("Card UID 'TEST123' is already registered");
+    void testHandleCardAlreadyAssigned() {
+        CardAlreadyAssignedException ex =
+                new CardAlreadyAssignedException(
+                        "Card UID 'TEST123' is already registered"
+                );
 
-        var response = handler.handleCardAlreadyAssigned(ex);
+        var response = handler.handleCardAlreadyAssigned(ex, request());
 
         assertEquals(409, response.getStatusCode().value());
         assertNotNull(response.getBody());
-        assertEquals("Card UID 'TEST123' is already registered", response.getBody().get("message"));
+        assertEquals(
+                "Card UID 'TEST123' is already registered",
+                response.getBody().getMessage()
+        );
     }
 
     @Test
-    public void testHandleDuplicateEmail() {
-        DuplicateEmailException ex = new DuplicateEmailException("Email already exists");
+    void testHandleDuplicateEmail() {
+        DuplicateEmailException ex =
+                new DuplicateEmailException("Email already exists");
 
-        var response = handler.handleDuplicateEmail(ex);
+        var response = handler.handleDuplicateEmail(ex, request());
 
         assertEquals(409, response.getStatusCode().value());
         assertNotNull(response.getBody());
-        assertEquals("Email already exists", response.getBody().get("message"));
+        assertEquals("Email already exists", response.getBody().getMessage());
     }
 
     @Test
-    public void testHandleDataIntegrityViolation() {
-        DataIntegrityViolationException ex = new DataIntegrityViolationException("Unique constraint violation on card_uid");
+    void testHandleDataIntegrityViolation() {
+        DataIntegrityViolationException ex =
+                new DataIntegrityViolationException(
+                        "Unique constraint violation on card_uid"
+                );
 
-        var response = handler.handleDataIntegrityViolation(ex);
+        var response = handler.handleDataIntegrityViolation(ex, request());
 
         assertEquals(409, response.getStatusCode().value());
         assertNotNull(response.getBody());
-        assertEquals("Database constraint violation", response.getBody().get("message"));
+        assertEquals(
+                "Database constraint violation",
+                response.getBody().getMessage()
+        );
     }
 
     @Test
-    public void testHandleUnexpectedException() {
-        RuntimeException ex = new RuntimeException("Internal database connection failed: password=secret123");
+    void testHandleUnexpectedException() {
+        RuntimeException ex = new RuntimeException(
+                "Internal database connection failed: password=secret123"
+        );
 
-        var response = handler.handleException(ex);
+        var response = handler.handleException(ex, request());
 
         assertEquals(500, response.getStatusCode().value());
-        assertNotNull(response.getBody());
-        assertEquals("Internal server error", response.getBody().get("message"));
 
-        String message = response.getBody().get("message");
+        ApiErrorResponse body = response.getBody();
+        assertNotNull(body);
+        assertEquals("Internal server error", body.getMessage());
+        assertEquals(500, body.getStatus());
+        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR.getReasonPhrase(), body.getError());
+
+        String message = body.getMessage();
         assertFalse(message.contains("password"));
         assertFalse(message.contains("secret123"));
         assertFalse(message.contains("database connection"));
@@ -144,9 +188,12 @@ public class ExceptionHandlerTest {
     }
 
     @Test
-    public void testHandleAccessDenied() {
+    void testHandleAccessDenied() {
         AccessDeniedException ex = new AccessDeniedException("Access denied");
 
-        assertThrows(AccessDeniedException.class, () -> handler.handleAccessDenied(ex));
+        assertThrows(
+                AccessDeniedException.class,
+                () -> handler.handleAccessDenied(ex)
+        );
     }
 }

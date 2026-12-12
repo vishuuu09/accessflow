@@ -97,4 +97,39 @@ public class NfcCardControllerIntegrationTest {
         assertNull(unassignedCard.getUser(),
                 "Card should have no assigned user after unassignment");
     }
+
+    // ---------- Request validation tests ----------
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    public void issueCardWithBlankUid_Returns400() throws Exception {
+        mockMvc.perform(post("/api/cards")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"cardUid\":\"\",\"userId\":null}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.fieldErrors.cardUid").exists());
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    public void issueCardWithShortUid_Returns400() throws Exception {
+        mockMvc.perform(post("/api/cards")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"cardUid\":\"ABC\",\"userId\":null}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.fieldErrors.cardUid").exists());
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    public void issueCardWithNonPositiveUserId_Returns400() throws Exception {
+        mockMvc.perform(post("/api/cards")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"cardUid\":\"VALIDCARD001\",\"userId\":0}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.fieldErrors.userId").exists());
+    }
 }

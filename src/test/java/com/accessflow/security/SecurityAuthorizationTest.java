@@ -227,4 +227,31 @@ public class SecurityAuthorizationTest {
     private Long getAdminId() {
         return userRepository.findByEmail("admin@test.com").orElseThrow().getId();
     }
+
+    // ---------- Standardized security error responses ----------
+
+    @Test
+    public void unauthenticatedRequest_ReturnsStandardJson401() throws Exception {
+        mockMvc.perform(get("/api/cards"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith("application/json"))
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.error").value("Unauthorized"))
+                .andExpect(jsonPath("$.message").value("Authentication required"))
+                .andExpect(jsonPath("$.path").value("/api/cards"))
+                .andExpect(jsonPath("$.fieldErrors").isMap());
+    }
+
+    @Test
+    public void forbiddenRequest_ReturnsStandardJson403() throws Exception {
+        mockMvc.perform(get("/api/cards")
+                        .header("Authorization", "Bearer " + studentToken))
+                .andExpect(status().isForbidden())
+                .andExpect(content().contentTypeCompatibleWith("application/json"))
+                .andExpect(jsonPath("$.status").value(403))
+                .andExpect(jsonPath("$.error").value("Forbidden"))
+                .andExpect(jsonPath("$.message").value("Access denied"))
+                .andExpect(jsonPath("$.path").value("/api/cards"))
+                .andExpect(jsonPath("$.fieldErrors").isMap());
+    }
 }

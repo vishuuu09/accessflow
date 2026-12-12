@@ -91,4 +91,34 @@ public class AccessLogControllerIntegrationTest {
                 .andExpect(jsonPath("$.status").value("DENIED"))
                 .andExpect(jsonPath("$.reason").exists());
     }
+
+    @Test
+    @WithMockUser(roles = "FACULTY")
+    public void testProcessAccessRejectsBlankCardUid() throws Exception {
+        mockMvc.perform(post("/api/access/scan")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"cardUid\":\"\",\"gateId\":\"GATE001\",\"accessType\":\"ENTRY\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.cardUid").exists());
+    }
+
+    @Test
+    @WithMockUser(roles = "FACULTY")
+    public void testProcessAccessRejectsBlankGateId() throws Exception {
+        mockMvc.perform(post("/api/access/scan")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"cardUid\":\"VALID_CARD\",\"gateId\":\"\",\"accessType\":\"ENTRY\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.gateId").exists());
+    }
+
+    @Test
+    @WithMockUser(roles = "FACULTY")
+    public void testProcessAccessRejectsNullAccessType() throws Exception {
+        mockMvc.perform(post("/api/access/scan")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"cardUid\":\"VALID_CARD\",\"gateId\":\"GATE001\",\"accessType\":null}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.accessType").exists());
+    }
 }

@@ -1,5 +1,6 @@
 package com.accessflow.config;
 
+import com.accessflow.security.ApiSecurityErrorHandler;
 import com.accessflow.security.UserDetailsImpl;
 import com.accessflow.security.UserJwtAuthenticationConverter;
 import io.jsonwebtoken.security.Keys;
@@ -33,17 +34,28 @@ public class SecurityConfig {
 
     private final JwtConfig jwtConfig;
     private final UserJwtAuthenticationConverter userJwtAuthenticationConverter;
+    private final ApiSecurityErrorHandler apiSecurityErrorHandler;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
             .csrf(csrf -> csrf.disable())
-            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .sessionManagement(session ->
+                session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .anonymous(anonymous -> anonymous.disable())
+            .exceptionHandling(exceptions -> exceptions
+                .authenticationEntryPoint(apiSecurityErrorHandler)
+                .accessDeniedHandler(apiSecurityErrorHandler)
+            )
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/auth/**").permitAll()
                 .requestMatchers("/api/health").permitAll()
-                .requestMatchers("/api-docs/**", "/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html").permitAll()
+                .requestMatchers(
+                    "/api-docs/**",
+                    "/swagger-ui/**",
+                    "/v3/api-docs/**",
+                    "/swagger-ui.html"
+                ).permitAll()
                 .anyRequest().authenticated()
             )
             .oauth2ResourceServer(oauth2 -> oauth2
@@ -51,23 +63,21 @@ public class SecurityConfig {
                     .decoder(jwtDecoder())
                     .jwtAuthenticationConverter(userJwtAuthenticationConverter)
                 )
+                .authenticationEntryPoint(apiSecurityErrorHandler)
+                .accessDeniedHandler(apiSecurityErrorHandler)
             );
 
         return http.build();
     }
 
-    /**
-     * OAuth2 Resource Server decoder. Validates the JWT signature and expiry
-     * with the same HMAC secret the auth endpoints use to sign tokens.
-     * Tokens are issued as HS512 (JJWT picks the strongest algorithm the
-     * 512-bit key supports), so the decoder is pinned to HS512.
-     */
     @Bean
     public JwtDecoder jwtDecoder() {
-        SecretKey signingKey = Keys.hmacShaKeyFor(jwtConfig.getSecret().getBytes());
+        SecretKey signingKey =
+            Keys.hmacShaKeyFor(jwtConfig.getSecret().getBytes());
+
         return NimbusJwtDecoder.withSecretKey(signingKey)
-                .macAlgorithm(MacAlgorithm.HS512)
-                .build();
+            .macAlgorithm(MacAlgorithm.HS512)
+            .build();
     }
 
     @Bean
@@ -76,22 +86,19 @@ public class SecurityConfig {
     }
 
     @Bean
-    public AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception {
+    public AuthenticationManager authenticationManager(
+            AuthenticationConfiguration config) throws Exception {
         return config.getAuthenticationManager();
     }
 
-    /**
-     * Auditing: records the authenticated user's id on created/updated
-     * entities. Returns empty for unauthenticated/system operations instead of
-     * a hard-coded id.
-     */
     @Bean
     public AuditorAware<Long> auditorAware() {
-        return () -> Optional.ofNullable(SecurityContextHolder.getContext().getAuthentication())
-                .filter(Authentication::isAuthenticated)
-                .map(Authentication::getPrincipal)
-                .filter(UserDetailsImpl.class::isInstance)
-                .map(UserDetailsImpl.class::cast)
-                .map(details -> details.getUser().getId());
+        return () -> Optional.ofNullable(
+                SecurityContextHolder.getContext().getAuthentication())
+            .filter(Authentication::isAuthenticated)
+            .map(Authentication::getPrincipal)
+            .filter(UserDetailsImpl.class::isInstance)
+            .map(UserDetailsImpl.class::cast)
+            .map(details -> details.getUser().getId());
     }
 }

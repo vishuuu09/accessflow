@@ -6,15 +6,15 @@ import jakarta.validation.constraints.Size;
 
 public class AccessLogRequest {
 
-    @NotBlank
-    @Size(min = 4, max = 64)
+    @NotBlank(message = "Card UID is required")
+    @Size(min = 4, max = 64, message = "Card UID must be between 4 and 64 characters")
     private String cardUid;
 
-    @NotBlank
-    @Size(min = 1, max = 32)
+    @NotBlank(message = "Gate ID is required")
+    @Size(max = 32, message = "Gate ID must not exceed 32 characters")
     private String gateId;
 
-    @NotNull
+    @NotNull(message = "Access type is required")
     private AccessType accessType;
 
     public enum AccessType {
