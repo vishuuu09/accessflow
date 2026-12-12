@@ -6,6 +6,7 @@ import com.accessflow.model.User;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
@@ -33,7 +34,9 @@ class UserAuditingIntegrationTest {
     }
 
     @Test
-    void shouldUpdateUpdatedAtWithoutChangingCreatedAt() throws InterruptedException {
+    void shouldUpdateUpdatedAtWithoutChangingCreatedAt()
+            throws InterruptedException {
+
         User user = createUser("audit-update@example.com");
 
         User savedUser = userRepository.saveAndFlush(user);
@@ -52,6 +55,20 @@ class UserAuditingIntegrationTest {
 
         assertTrue(updatedUser.getUpdatedAt().isAfter(originalUpdatedAt),
                 "updatedAt should advance after an update");
+    }
+
+    @Test
+    void shouldRejectDuplicateEmailAtDatabaseLevel() {
+        userRepository.saveAndFlush(
+                createUser("duplicate-email@example.com")
+        );
+
+        assertThrows(
+                DataIntegrityViolationException.class,
+                () -> userRepository.saveAndFlush(
+                        createUser("duplicate-email@example.com")
+                )
+        );
     }
 
     private User createUser(String email) {

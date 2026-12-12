@@ -1,5 +1,4 @@
-
-package com.accessflow.repository;
+﻿package com.accessflow.repository;
 
 import com.accessflow.model.NfcCard;
 import com.accessflow.model.User;
@@ -7,6 +6,7 @@ import com.accessflow.model.Role;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
@@ -60,6 +60,50 @@ class NfcCardAuditingIntegrationTest {
 
         assertTrue(updatedCard.getUpdatedAt().isAfter(originalUpdatedAt),
                 "updatedAt should advance after an update");
+    }
+
+    @Test
+    void shouldRejectDuplicateCardUidAtDatabaseLevel() {
+        User user1 = createUser("nfc-duplicate-1@example.com");
+        User user2 = createUser("nfc-duplicate-2@example.com");
+
+        nfcCardRepository.saveAndFlush(
+                new NfcCard("DUPLICATE-CARD-001", user1)
+        );
+
+        assertThrows(
+                DataIntegrityViolationException.class,
+                () -> nfcCardRepository.saveAndFlush(
+                        new NfcCard("DUPLICATE-CARD-001", user2)
+                )
+        );
+    }
+
+    @Test
+    void shouldRejectAssigningTwoCardsToSameUserAtDatabaseLevel() {
+        User user = createUser("nfc-same-user@example.com");
+
+        nfcCardRepository.saveAndFlush(
+                new NfcCard("SAME-USER-CARD-001", user)
+        );
+
+        assertThrows(
+                DataIntegrityViolationException.class,
+                () -> nfcCardRepository.saveAndFlush(
+                        new NfcCard("SAME-USER-CARD-002", user)
+                )
+        );
+    }
+
+    @Test
+    void shouldAllowMultipleUnassignedCards() {
+        NfcCard card1 = new NfcCard("UNASSIGNED-CARD-001", null);
+        NfcCard card2 = new NfcCard("UNASSIGNED-CARD-002", null);
+
+        nfcCardRepository.saveAndFlush(card1);
+        nfcCardRepository.saveAndFlush(card2);
+
+        assertEquals(2, nfcCardRepository.count());
     }
 
     private User createUser(String email) {
