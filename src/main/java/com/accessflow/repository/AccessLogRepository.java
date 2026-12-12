@@ -6,7 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -22,17 +22,23 @@ public interface AccessLogRepository extends JpaRepository<AccessLog, Long> {
     List<AccessLog> findByGateId(String gateId);
 
     @Query("SELECT al FROM AccessLog al WHERE al.timestamp BETWEEN :startTime AND :endTime ORDER BY al.timestamp DESC")
-    List<AccessLog> findByTimeRange(@Param("startTime") LocalDateTime startTime, @Param("endTime") LocalDateTime endTime);
+    List<AccessLog> findByTimeRange(@Param("startTime") Instant startTime, @Param("endTime") Instant endTime);
 
+
+    @Query("SELECT al FROM AccessLog al WHERE al.timestamp >= :startTime AND al.timestamp < :endTime ORDER BY al.timestamp DESC")
+    List<AccessLog> findByTimeRangeExclusive(@Param("startTime") Instant startTime, @Param("endTime") Instant endTime);
+
+    @Query("SELECT al FROM AccessLog al WHERE al.user.id = :userId AND al.timestamp >= :startTime AND al.timestamp < :endTime ORDER BY al.timestamp DESC")
+    List<AccessLog> findByUserIdAndTimeRangeExclusive(@Param("userId") Long userId, @Param("startTime") Instant startTime, @Param("endTime") Instant endTime);
     @Query("SELECT al FROM AccessLog al WHERE al.gateId = :gateId AND al.timestamp BETWEEN :startTime AND :endTime ORDER BY al.timestamp DESC")
-    List<AccessLog> findByGateAndTimeRange(@Param("gateId") String gateId, @Param("startTime") LocalDateTime startTime, @Param("endTime") LocalDateTime endTime);
+    List<AccessLog> findByGateAndTimeRange(@Param("gateId") String gateId, @Param("startTime") Instant startTime, @Param("endTime") Instant endTime);
 
     @Query("SELECT al FROM AccessLog al WHERE al.cardUid = :cardUid AND al.timestamp BETWEEN :startTime AND :endTime ORDER BY al.timestamp DESC")
-    List<AccessLog> findByCardUidAndTimeRange(@Param("cardUid") String cardUid, @Param("startTime") LocalDateTime startTime, @Param("endTime") LocalDateTime endTime);
+    List<AccessLog> findByCardUidAndTimeRange(@Param("cardUid") String cardUid, @Param("startTime") Instant startTime, @Param("endTime") Instant endTime);
 
     @Query("SELECT al FROM AccessLog al WHERE al.user.id = :userId AND al.timestamp BETWEEN :startTime AND :endTime ORDER BY al.timestamp DESC")
-    List<AccessLog> findByUserIdAndTimeRange(@Param("userId") Long userId, @Param("startTime") LocalDateTime startTime, @Param("endTime") LocalDateTime endTime);
+    List<AccessLog> findByUserIdAndTimeRange(@Param("userId") Long userId, @Param("startTime") Instant startTime, @Param("endTime") Instant endTime);
 
     @Query("SELECT al FROM AccessLog al WHERE al.status = :status AND al.timestamp BETWEEN :startTime AND :endTime ORDER BY al.timestamp DESC")
-    List<AccessLog> findByStatusAndTimeRange(@Param("status") AccessLog.AccessStatus status, @Param("startTime") LocalDateTime startTime, @Param("endTime") LocalDateTime endTime);
+    List<AccessLog> findByStatusAndTimeRange(@Param("status") AccessLog.AccessStatus status, @Param("startTime") Instant startTime, @Param("endTime") Instant endTime);
 }

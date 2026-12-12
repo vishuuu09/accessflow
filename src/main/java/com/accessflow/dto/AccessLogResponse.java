@@ -6,7 +6,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 @Data
 @Builder
@@ -23,6 +23,6 @@ public class AccessLogResponse {
     private Long userId;
     private String userEmail;
     private String userFullName;
-    private LocalDateTime timestamp;
-    private LocalDateTime createdAt;
+    private Instant timestamp;
+    private Instant createdAt;
 }

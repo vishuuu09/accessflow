@@ -1,9 +1,37 @@
-# Maven Wrapper installer
-# This is a simplified version of what mvn -N io.takari:maven:wrapper would produce
-# to get the project building without a global maven installation.
+﻿$ErrorActionPreference = 'Stop'
 
-$ErrorActionPreference = 'Stop'
+# Load environment variables from .env
+$envFile = Join-Path $PSScriptRoot ".env"
 
+if (Test-Path $envFile) {
+    Get-Content $envFile | ForEach-Object {
+        $line = $_.Trim()
+
+        if ($line -and -not $line.StartsWith("#") -and $line.Contains("=")) {
+            $parts = $line -split "=", 2
+            $name = $parts[0].Trim()
+            $value = $parts[1].Trim()
+
+            if ($name -match '^[A-Za-z_][A-Za-z0-9_]*$') {
+                if (($value.StartsWith('"') -and $value.EndsWith('"')) -or
+                    ($value.StartsWith("'") -and $value.EndsWith("'"))) {
+                    $value = $value.Substring(1, $value.Length - 2)
+                }
+
+                # Existing process environment variables take precedence.
+                if ([string]::IsNullOrWhiteSpace(
+                    [Environment]::GetEnvironmentVariable($name, "Process")
+                )) {
+                    [Environment]::SetEnvironmentVariable($name, $value, "Process")
+                }
+            }
+        }
+    }
+
+    Write-Host ".env configuration loaded." -ForegroundColor Green
+}
+
+# Launch Maven
 if ($null -eq (Get-Command "mvn" -ErrorAction SilentlyContinue)) {
     Write-Host "Maven not found in PATH. Using manual download..."
     $MW_VERSION = "3.9.6"
@@ -22,6 +50,8 @@ if ($null -eq (Get-Command "mvn" -ErrorAction SilentlyContinue)) {
     $MVN_BIN = Join-Path $MW_DIR "apache-maven-$MW_VERSION\bin\mvn.cmd"
     Write-Host "Running Maven: $MVN_BIN"
     & $MVN_BIN @args
+    exit $LASTEXITCODE
 } else {
     mvn @args
+    exit $LASTEXITCODE
 }

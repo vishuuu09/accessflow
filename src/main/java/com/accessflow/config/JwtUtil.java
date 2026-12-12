@@ -33,7 +33,7 @@ public class JwtUtil {
                 .claim("role", user.getRole().name())
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plus(jwtConfig.getExpiration(), ChronoUnit.MILLIS)))
-                .signWith(getSigningKey())
+                .signWith(getSigningKey(), Jwts.SIG.HS512)
                 .compact();
     }
 

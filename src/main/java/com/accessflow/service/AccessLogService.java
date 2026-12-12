@@ -13,7 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -76,7 +76,7 @@ public class AccessLogService {
                 .status(status)
                 .reason(reason)
                 .user(user)
-                .timestamp(LocalDateTime.now())
+                .timestamp(Instant.now())
                 .build();
 
         AccessLog savedLog = accessLogRepository.save(accessLog);
@@ -125,35 +125,35 @@ public class AccessLogService {
     }
 
     @Transactional(readOnly = true)
-    public List<AccessLogResponse> getLogsByTimeRange(LocalDateTime startTime, LocalDateTime endTime) {
+    public List<AccessLogResponse> getLogsByTimeRange(Instant startTime, Instant endTime) {
         return accessLogRepository.findByTimeRange(startTime, endTime).stream()
                 .map(this::toResponse)
                 .collect(Collectors.toList());
     }
 
     @Transactional(readOnly = true)
-    public List<AccessLogResponse> getLogsByGateAndTimeRange(String gateId, LocalDateTime startTime, LocalDateTime endTime) {
+    public List<AccessLogResponse> getLogsByGateAndTimeRange(String gateId, Instant startTime, Instant endTime) {
         return accessLogRepository.findByGateAndTimeRange(gateId, startTime, endTime).stream()
                 .map(this::toResponse)
                 .collect(Collectors.toList());
     }
 
     @Transactional(readOnly = true)
-    public List<AccessLogResponse> getLogsByCardAndTimeRange(String cardUid, LocalDateTime startTime, LocalDateTime endTime) {
+    public List<AccessLogResponse> getLogsByCardAndTimeRange(String cardUid, Instant startTime, Instant endTime) {
         return accessLogRepository.findByCardUidAndTimeRange(cardUid, startTime, endTime).stream()
                 .map(this::toResponse)
                 .collect(Collectors.toList());
     }
 
     @Transactional(readOnly = true)
-    public List<AccessLogResponse> getLogsByUserAndTimeRange(Long userId, LocalDateTime startTime, LocalDateTime endTime) {
+    public List<AccessLogResponse> getLogsByUserAndTimeRange(Long userId, Instant startTime, Instant endTime) {
         return accessLogRepository.findByUserIdAndTimeRange(userId, startTime, endTime).stream()
                 .map(this::toResponse)
                 .collect(Collectors.toList());
     }
 
     @Transactional(readOnly = true)
-    public List<AccessLogResponse> getDeniedLogsByTimeRange(LocalDateTime startTime, LocalDateTime endTime) {
+    public List<AccessLogResponse> getDeniedLogsByTimeRange(Instant startTime, Instant endTime) {
         return accessLogRepository.findByStatusAndTimeRange(AccessLog.AccessStatus.DENIED, startTime, endTime).stream()
                 .map(this::toResponse)
                 .collect(Collectors.toList());

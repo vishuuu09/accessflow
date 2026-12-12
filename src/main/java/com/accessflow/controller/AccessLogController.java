@@ -10,8 +10,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 
 @RestController
@@ -28,7 +29,8 @@ public class AccessLogController {
             HttpServletRequest httpRequest) {
         String ipAddress = httpRequest.getRemoteAddr();
         String userAgent = httpRequest.getHeader("User-Agent");
-        return ResponseEntity.status(HttpStatus.CREATED).body(accessLogService.processAccess(request, ipAddress, userAgent));
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(accessLogService.processAccess(request, ipAddress, userAgent));
     }
 
     @GetMapping
@@ -58,8 +60,9 @@ public class AccessLogController {
     @GetMapping("/range")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<List<AccessLogResponse>> getLogsByTimeRange(
-            @RequestParam LocalDateTime startTime,
-            @RequestParam LocalDateTime endTime) {
+            @RequestParam Instant startTime,
+            @RequestParam Instant endTime) {
+        validateRange(startTime, endTime);
         return ResponseEntity.ok(accessLogService.getLogsByTimeRange(startTime, endTime));
     }
 
@@ -67,8 +70,9 @@ public class AccessLogController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<List<AccessLogResponse>> getLogsByGateAndTimeRange(
             @PathVariable String gateId,
-            @RequestParam LocalDateTime startTime,
-            @RequestParam LocalDateTime endTime) {
+            @RequestParam Instant startTime,
+            @RequestParam Instant endTime) {
+        validateRange(startTime, endTime);
         return ResponseEntity.ok(accessLogService.getLogsByGateAndTimeRange(gateId, startTime, endTime));
     }
 
@@ -76,8 +80,9 @@ public class AccessLogController {
     @PreAuthorize("hasAnyRole('ADMIN', 'FACULTY')")
     public ResponseEntity<List<AccessLogResponse>> getLogsByCardAndTimeRange(
             @PathVariable String cardUid,
-            @RequestParam LocalDateTime startTime,
-            @RequestParam LocalDateTime endTime) {
+            @RequestParam Instant startTime,
+            @RequestParam Instant endTime) {
+        validateRange(startTime, endTime);
         return ResponseEntity.ok(accessLogService.getLogsByCardAndTimeRange(cardUid, startTime, endTime));
     }
 
@@ -85,16 +90,27 @@ public class AccessLogController {
     @PreAuthorize("hasAnyRole('ADMIN', 'FACULTY') or @userSecurity.isCurrentUser(#userId)")
     public ResponseEntity<List<AccessLogResponse>> getLogsByUserAndTimeRange(
             @PathVariable Long userId,
-            @RequestParam LocalDateTime startTime,
-            @RequestParam LocalDateTime endTime) {
+            @RequestParam Instant startTime,
+            @RequestParam Instant endTime) {
+        validateRange(startTime, endTime);
         return ResponseEntity.ok(accessLogService.getLogsByUserAndTimeRange(userId, startTime, endTime));
     }
 
     @GetMapping("/denied/range")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<List<AccessLogResponse>> getDeniedLogsByTimeRange(
-            @RequestParam LocalDateTime startTime,
-            @RequestParam LocalDateTime endTime) {
+            @RequestParam Instant startTime,
+            @RequestParam Instant endTime) {
+        validateRange(startTime, endTime);
         return ResponseEntity.ok(accessLogService.getDeniedLogsByTimeRange(startTime, endTime));
+    }
+
+    private void validateRange(Instant startTime, Instant endTime) {
+        if (startTime.isAfter(endTime)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "startTime must be before or equal to endTime"
+            );
+        }
     }
 }
