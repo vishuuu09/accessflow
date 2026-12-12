@@ -17,6 +17,6 @@ public interface NfcCardRepository extends JpaRepository<NfcCard, Long> {
 
     Optional<NfcCard> findByUserId(Long userId);
 
-    @Query("SELECT c FROM NfcCard c JOIN FETCH c.user WHERE c.cardUid = :cardUid")
+    @Query("SELECT c FROM NfcCard c LEFT JOIN FETCH c.user WHERE c.cardUid = :cardUid")
     Optional<NfcCard> findByCardUidWithUser(@Param("cardUid") String cardUid);
 }
