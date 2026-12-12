@@ -57,7 +57,7 @@ public class AttendanceService {
             LocalDateTime lastExit = userLogs.stream()
                     .filter(l -> l.getAccessType() == AccessLog.AccessType.EXIT)
                     .map(AccessLog::getTimestamp)
-                    .findFirst()
+                    .max(LocalDateTime::compareTo)
                     .orElse(null);
 
             AttendanceReportResponse report = AttendanceReportResponse.builder()
@@ -139,7 +139,7 @@ public class AttendanceService {
             LocalDateTime lastExit = dayLogs.stream()
                     .filter(l -> l.getAccessType() == AccessLog.AccessType.EXIT)
                     .map(AccessLog::getTimestamp)
-                    .findFirst()
+                    .max(LocalDateTime::compareTo)
                     .orElse(null);
 
             AttendanceReportResponse report = AttendanceReportResponse.builder()

@@ -1,15 +1,19 @@
+
 package com.accessflow.service;
 
 import com.accessflow.dto.AuditLogResponse;
 import com.accessflow.model.AccessLog;
 import com.accessflow.model.AuditLog;
 import com.accessflow.repository.AuditLogRepository;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
@@ -17,21 +21,28 @@ import java.util.stream.Collectors;
 public class AuditLogService {
 
     private final AuditLogRepository auditLogRepository;
+    private final ObjectMapper objectMapper;
 
     @Transactional
     public void logAccessAttempt(Long actorUserId, String cardUid, String gateId,
                                  AccessLog.AccessType accessType, AccessLog.AccessStatus status,
                                  String reason, String ipAddress, String userAgent) {
+
         String action = "ACCESS_" + accessType.name() + "_" + status.name();
 
         AuditLog auditLog = AuditLog.builder()
-                .actorUserId(actorUserId != null ? actorUserId : 0L) // 0 for system/unknown
+                .actorUserId(actorUserId)
                 .action(action)
                 .entityType("ACCESS_LOG")
                 .entityId(null)
                 .oldValues(null)
-                .newValues(String.format("{\"cardUid\":\"%s\",\"gateId\":\"%s\",\"accessType\":\"%s\",\"status\":\"%s\",\"reason\":\"%s\"}",
-                        cardUid, gateId, accessType, status, reason != null ? reason : ""))
+                .newValues(toJson(Map.of(
+                        "cardUid", cardUid,
+                        "gateId", gateId,
+                        "accessType", accessType.name(),
+                        "status", status.name(),
+                        "reason", reason != null ? reason : ""
+                )))
                 .ipAddress(ipAddress)
                 .userAgent(userAgent)
                 .timestamp(LocalDateTime.now())
@@ -43,6 +54,7 @@ public class AuditLogService {
     @Transactional
     public void logAction(Long actorUserId, String action, String entityType, Long entityId,
                           String oldValues, String newValues, String ipAddress, String userAgent) {
+
         AuditLog auditLog = AuditLog.builder()
                 .actorUserId(actorUserId)
                 .action(action)
@@ -80,17 +92,21 @@ public class AuditLogService {
     }
 
     @Transactional(readOnly = true)
-    public List<AuditLogResponse> getLogsByTimeRange(LocalDateTime startTime, LocalDateTime endTime) {
+    public List<AuditLogResponse> getLogsByTimeRange(
+            LocalDateTime startTime, LocalDateTime endTime) {
+
         return auditLogRepository.findByTimeRange(startTime, endTime).stream()
                 .map(this::toResponse)
                 .collect(Collectors.toList());
     }
 
     @Transactional(readOnly = true)
-    public List<AuditLogResponse> getLogsByActorAndTimeRange(Long actorUserId, LocalDateTime startTime, LocalDateTime endTime) {
-        return auditLogRepository.findByActorAndTimeRange(actorUserId, startTime, endTime).stream()
-                .map(this::toResponse)
-                .collect(Collectors.toList());
+    public List<AuditLogResponse> getLogsByActorAndTimeRange(
+            Long actorUserId, LocalDateTime startTime, LocalDateTime endTime) {
+
+        return auditLogRepository.findByActorAndTimeRange(
+                actorUserId, startTime, endTime
+        ).stream().map(this::toResponse).collect(Collectors.toList());
     }
 
     @Transactional(readOnly = true)
@@ -100,12 +116,22 @@ public class AuditLogService {
                 .collect(Collectors.toList());
     }
 
+    private String toJson(Map<String, Object> values) {
+        try {
+            return objectMapper.writeValueAsString(values);
+        } catch (JsonProcessingException exception) {
+            throw new IllegalStateException(
+                    "Failed to serialize audit log data", exception
+            );
+        }
+    }
+
     private AuditLogResponse toResponse(AuditLog log) {
         return AuditLogResponse.builder()
                 .id(log.getId())
                 .actorUserId(log.getActorUserId())
-                .actorEmail(null) // Would need user lookup
-                .actorFullName(null) // Would need user lookup
+                .actorEmail(null)
+                .actorFullName(null)
                 .action(log.getAction())
                 .entityType(log.getEntityType())
                 .entityId(log.getEntityId())
