@@ -1,4 +1,4 @@
-﻿package com.accessflow.repository;
+package com.accessflow.repository;
 
 import com.accessflow.model.NfcCard;
 import com.accessflow.model.User;
