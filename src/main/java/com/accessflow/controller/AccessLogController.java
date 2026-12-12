@@ -6,6 +6,7 @@ import com.accessflow.service.AccessLogService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -27,7 +28,7 @@ public class AccessLogController {
             HttpServletRequest httpRequest) {
         String ipAddress = httpRequest.getRemoteAddr();
         String userAgent = httpRequest.getHeader("User-Agent");
-        return ResponseEntity.ok(accessLogService.processAccess(request, ipAddress, userAgent));
+        return ResponseEntity.status(HttpStatus.CREATED).body(accessLogService.processAccess(request, ipAddress, userAgent));
     }
 
     @GetMapping

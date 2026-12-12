@@ -35,8 +35,9 @@ public class NfcCardController {
 
     @DeleteMapping("/{cardId}/assign")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<NfcCardResponse> unassignCard(@PathVariable Long cardId) {
-        return ResponseEntity.ok(nfcCardService.unassignCard(cardId));
+    public ResponseEntity<Void> unassignCard(@PathVariable Long cardId) {
+        nfcCardService.unassignCard(cardId);
+        return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/{cardId}/deactivate")

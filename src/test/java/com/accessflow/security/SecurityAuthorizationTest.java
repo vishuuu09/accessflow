@@ -1,14 +1,17 @@
 package com.accessflow.security;
 
+import com.accessflow.cache.NfcCardCacheService;
 import com.accessflow.config.JwtUtil;
 import com.accessflow.model.User;
 import com.accessflow.model.Role;
 import com.accessflow.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,6 +29,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @Transactional
 public class SecurityAuthorizationTest {
+
+    @MockBean
+    private NfcCardCacheService cacheService;
 
     @Autowired
     private MockMvc mockMvc;
@@ -145,6 +151,8 @@ public class SecurityAuthorizationTest {
     @Test
     public void userCanAccessOwnCardDetails_Returns200() throws Exception {
         // First, issue a card to the student for this test
+        Mockito.doNothing().when(cacheService).cacheCard(Mockito.any());
+
         mockMvc.perform(post("/api/cards")
                         .header("Authorization", "Bearer " + adminToken)
                         .contentType("application/json")

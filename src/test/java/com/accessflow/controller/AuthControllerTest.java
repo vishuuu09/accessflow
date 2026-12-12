@@ -60,7 +60,7 @@ public class AuthControllerTest {
         mockMvc.perform(post("/api/auth/register")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"email\":\"test@example.com\",\"password\":\"password123\",\"fullName\":\"Test User\"}"))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.token").value("jwt-token"))
                 .andExpect(jsonPath("$.email").value("test@example.com"))
                 .andExpect(jsonPath("$.fullName").value("Test User"))
@@ -90,5 +90,16 @@ public class AuthControllerTest {
                 .content("{\"email\":\"test@example.com\",\"password\":\"password123\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.token").value("jwt-token"));
+    }
+
+    @Test
+    public void testRegisterDuplicateEmail() throws Exception {
+        when(userService.existsByEmail("duplicate@example.com")).thenReturn(true);
+
+        mockMvc.perform(post("/api/auth/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"duplicate@example.com\",\"password\":\"password123\",\"fullName\":\"Test User\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("Email already exists"));
     }
 }
