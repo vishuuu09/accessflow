@@ -1,6 +1,7 @@
 package com.accessflow.controller;
 
 import com.accessflow.dto.AuthResponse;
+import com.accessflow.exception.DuplicateEmailException;
 import com.accessflow.dto.LoginRequest;
 import com.accessflow.dto.RegisterRequest;
 import com.accessflow.model.User;
@@ -11,6 +12,7 @@ import com.accessflow.service.UserService;
 import com.accessflow.config.JwtUtil;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -36,7 +38,7 @@ public class AuthController {
     public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request) {
         // Check if user already exists
         if (userService.existsByEmail(request.getEmail())) {
-            throw new RuntimeException("Email already exists");
+            throw new DuplicateEmailException("Email already exists");
         }
 
         // Create new user
@@ -51,7 +53,7 @@ public class AuthController {
         // Generate JWT
         String token = jwtUtil.generateToken(savedUser);
 
-        return ResponseEntity.ok(new AuthResponse(
+        return ResponseEntity.status(HttpStatus.CREATED).body(new AuthResponse(
             token,
             savedUser.getEmail(),
             savedUser.getFullName(),

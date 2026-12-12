@@ -4,7 +4,7 @@ AccessFlow is a production-style Java backend system for managing campus access 
 
 ## Tech Stack
 - **Backend:** Java 21, Spring Boot 3.2.3
-- **Security:** Spring Security 6, JWT (stateless authentication)
+- **Security:** Spring Security 6, OAuth2 Resource Server (JWT)
 - **Database:** PostgreSQL (Storage), Redis (Caching)
 - **Migrations:** Flyway
 - **Documentation:** SpringDoc OpenAPI 3 (Swagger UI)
@@ -135,12 +135,9 @@ Content-Type: application/json
 ```json
 {
   "token": "eyJhbGciOiJIUzUxMiJ9...",
-  "user": {
-    "id": 1,
-    "email": "student@university.edu",
-    "fullName": "John Student",
-    "role": "STUDENT"
-  }
+  "email": "student@university.edu",
+  "fullName": "John Student",
+  "role": "STUDENT"
 }
 ```
 
@@ -160,7 +157,7 @@ Content-Type: application/json
 |--------|----------|-------------|-------|
 | POST | `/api/cards` | Issue new NFC card | ADMIN |
 | POST | `/api/cards/{cardId}/assign/{userId}` | Assign card to user | ADMIN |
-| DELETE | `/api/cards/{cardId}/assign` | Unassign card from user | ADMIN |
+| DELETE | `/api/cards/{cardId}/assign` | Unassign card from user (204 No Content) | ADMIN |
 | PATCH | `/api/cards/{cardId}/deactivate` | Deactivate NFC card | ADMIN |
 | GET | `/api/cards/{cardId}` | Get card by ID | ADMIN, FACULTY |
 | GET | `/api/cards/uid/{cardUid}` | Get card by UID | ADMIN, FACULTY |
@@ -229,7 +226,7 @@ Content-Type: application/json
 }
 ```
 
-**Scan Response (200):**
+**Scan Response (201):**
 ```json
 {
   "id": 1,
@@ -245,7 +242,7 @@ Content-Type: application/json
 }
 ```
 
-**Scan Response - Denied (200):**
+**Scan Response - Denied (201):**
 ```json
 {
   "id": 2,
@@ -360,8 +357,8 @@ The `.github/workflows/ci.yml` pipeline runs on every push/PR:
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `SPRING_DATASOURCE_URL` | PostgreSQL JDBC URL | `jdbc:postgresql://localhost:5432/accessflow` |
-| `SPRING_DATASOURCE_USERNAME` | DB username | `devuser` |
-| `SPRING_DATASOURCE_PASSWORD` | DB password | `devpassword` |
+| `SPRING_DATASOURCE_USERNAME` | DB username | `${DB_USERNAME}` (env) |
+| `SPRING_DATASOURCE_PASSWORD` | DB password | `${DB_PASSWORD}` (env) |
 | `SPRING_DATA_REDIS_HOST` | Redis host | `localhost` |
 | `SPRING_DATA_REDIS_PORT` | Redis port | `6379` |
 | `ACCESSFLOW_JWT_SECRET` | JWT signing key (min 256-bit) | *required in prod* |
@@ -389,14 +386,11 @@ curl http://localhost:8080/api/health
 
 1. **Stateless JWT** - No server-side sessions, scales horizontally
 2. **Validate before Parse** - `JwtUtil.validateToken()` called before `parseToken()` to prevent exceptions on invalid tokens
-3. **Filter as Bean** - `JwtAuthenticationFilter` is a `@Component` with proper DI (not `filter(null)`)
+3. **OAuth2 Resource Server JWT** - JWT auth is enabled via `spring-boot-starter-oauth2-resource-server` with an `NimbusJwtDecoder`; authenticated requests are built by `UserJwtAuthenticationConverter`
 4. **Audit Trail** - Every state change logged with actor, old/new values, timestamp
 5. **Ownership SpEL** - `@userSecurity.isCurrentUser(#userId)` allows users to access own data
 6. **Redis Caching** - NFC card lookups cached for 24h, evicted on updates
 7. **Flyway Migrations** - Versioned, repeatable schema evolution
-
-## License
-MIT License - See LICENSE file for details.
 
 ---
 
