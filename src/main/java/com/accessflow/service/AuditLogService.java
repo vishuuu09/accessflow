@@ -8,6 +8,8 @@ import com.accessflow.repository.AuditLogRepository;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -70,6 +72,8 @@ public class AuditLogService {
         auditLogRepository.save(auditLog);
     }
 
+    // Existing non-paginated methods retained for compatibility.
+
     @Transactional(readOnly = true)
     public List<AuditLogResponse> getAllLogs() {
         return auditLogRepository.findAll().stream()
@@ -114,6 +118,51 @@ public class AuditLogService {
         return auditLogRepository.findByEntity(entityType, entityId).stream()
                 .map(this::toResponse)
                 .collect(Collectors.toList());
+    }
+
+    // New paginated methods.
+
+    @Transactional(readOnly = true)
+    public Page<AuditLogResponse> getAllLogs(Pageable pageable) {
+        return auditLogRepository.findAll(pageable).map(this::toResponse);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<AuditLogResponse> getLogsByActor(Long actorUserId, Pageable pageable) {
+        return auditLogRepository.findByActorUserId(actorUserId, pageable)
+                .map(this::toResponse);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<AuditLogResponse> getLogsByEntityType(String entityType, Pageable pageable) {
+        return auditLogRepository.findByEntityType(entityType, pageable)
+                .map(this::toResponse);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<AuditLogResponse> getLogsByTimeRange(
+            LocalDateTime startTime, LocalDateTime endTime, Pageable pageable) {
+
+        return auditLogRepository.findByTimeRange(startTime, endTime, pageable)
+                .map(this::toResponse);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<AuditLogResponse> getLogsByActorAndTimeRange(
+            Long actorUserId, LocalDateTime startTime,
+            LocalDateTime endTime, Pageable pageable) {
+
+        return auditLogRepository.findByActorAndTimeRange(
+                actorUserId, startTime, endTime, pageable
+        ).map(this::toResponse);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<AuditLogResponse> getLogsByEntity(
+            String entityType, Long entityId, Pageable pageable) {
+
+        return auditLogRepository.findByEntity(entityType, entityId, pageable)
+                .map(this::toResponse);
     }
 
     private String toJson(Map<String, Object> values) {
